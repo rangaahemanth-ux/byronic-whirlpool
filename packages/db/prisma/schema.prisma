@@ -14,12 +14,26 @@ model User {
   provider         String?  // 'google', 'email'
   providerId       String?
   passwordHash     String?
+  role             String   @default("candidate") // 'candidate', 'employer'
   subscriptionTier String   @default("Free") // 'Free', 'Pro', 'Elite'
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
   resumes          Resume[]
   applications     Application[]
+  employerProfile  EmployerProfile?
+}
+
+model EmployerProfile {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id])
+  companyName String
+  website     String?
+  logoUrl     String?
+  createdAt   DateTime @default(now())
+  
+  jobs        Job[]
 }
 
 model Resume {
@@ -47,13 +61,21 @@ model ResumeVersion {
 }
 
 model Job {
-  id           String   @id @default(uuid())
-  title        String
-  company      String
-  url          String?
-  description  String
-  requirements Json?
-  createdAt    DateTime @default(now())
+  id             String   @id @default(uuid())
+  title          String
+  company        String
+  url            String?
+  description    String
+  salaryMin      Int?
+  salaryMax      Int?
+  workType       String   @default("On-site") // 'Remote', 'Hybrid', 'On-site'
+  techStack      String?  // Comma-separated or JSON
+  yoeRequired    Int?
+  source         String   @default("internal") // 'internal', 'linkedin', 'indeed'
+  requirements   Json?
+  employerId     String?
+  employer       EmployerProfile? @relation(fields: [employerId], references: [id])
+  createdAt      DateTime @default(now())
 
   resumeVersions ResumeVersion[]
   applications   Application[]

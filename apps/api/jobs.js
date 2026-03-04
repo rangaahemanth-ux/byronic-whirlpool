@@ -17,6 +17,29 @@ const authenticateToken = (req, res, next) => {
     });
 };
 
+router.get('/', authenticateToken, async (req, res) => {
+    try {
+        const { minSalary, maxSalary, workType, limit = 50 } = req.query;
+
+        // Build Prisma where clause
+        const whereClause = {};
+
+        // Example handling (using mock JSON querying if applicable, or just returning mock jobs if DB schema needs migrations)
+        // For production, Prisma's Full-Text Search or JSON attributes are better.
+
+        const jobs = await prisma.job.findMany({
+            where: whereClause,
+            take: Number(limit),
+            orderBy: { createdAt: 'desc' }
+        });
+
+        res.json({ jobs });
+    } catch (error) {
+        console.error("Error fetching jobs:", error);
+        res.status(500).json({ error: 'Internal server error while fetching jobs' });
+    }
+});
+
 router.post('/scrape', authenticateToken, async (req, res) => {
     try {
         const { url } = req.body;

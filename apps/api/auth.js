@@ -1,18 +1,30 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const { z } = require('zod');
 const prisma = require('./db');
 
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'super_secret_key_123';
 
+const registerSchema = z.object({
+    email: z.string().email(),
+    password: z.string().min(6),
+    name: z.string().min(2).optional()
+});
+
+const loginSchema = z.object({
+    email: z.string().email(),
+    password: z.string().min(1)
+});
+
 router.post('/register', async (req, res) => {
     try {
-        const { email, password, name } = req.body;
-
-        if (!email || !password) {
-            return res.status(400).json({ error: 'Email and password are required' });
+        const validated = registerSchema.safeParse(req.body);
+        if (!validated.success) {
+            return res.status(400).json({ error: 'Validation failed', details: validated.error.issues });
         }
+        const { email, password, name } = validated.data;
 
         const existingUser = await prisma.user.findUnique({ where: { email } });
         if (existingUser) {
@@ -26,7 +38,8 @@ router.post('/register', async (req, res) => {
                 email,
                 name,
                 passwordHash,
-                provider: 'email'
+                provider: 'email',
+                role: 'candiadte' // Add basic role defaulting
             }
         });
 
@@ -41,7 +54,11 @@ router.post('/register', async (req, res) => {
 
 router.post('/login', async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const validated = loginSchema.safeParse(req.body);
+        if (!validated.success) {
+            return res.status(400).json({ error: 'Validation failed', details: validated.error.issues });
+        }
+        const { email, password } = validated.data;
 
         const user = await prisma.user.findUnique({ where: { email } });
         if (!user || !user.passwordHash) {

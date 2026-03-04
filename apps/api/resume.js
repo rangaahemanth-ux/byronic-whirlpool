@@ -107,14 +107,19 @@ router.post('/tailor', authenticateToken, async (req, res) => {
             return res.status(404).json({ error: 'Master resume not found' });
         }
 
+        // Import matching logic
+        const { calculateMatchScore } = require('./matching');
+
         // Mock AI Tailoring Logistics:
         // Extract keywords, optimize ATS score, generate tailored bullet points
+        const matchResult = calculateMatchScore(masterResume.masterJson, targetJobDescription);
+
         const tailoredJson = {
             ...masterResume.masterJson,
             tailoredFor: targetJobDescription.substring(0, 50),
-            atsScore: Math.floor(Math.random() * 20) + 80, // Random score between 80-99
-            keywordsMatched: ['React', 'Node.js', 'Scalability', 'Microservices'],
-            missingKeywords: ['GraphQL', 'Kubernetes'],
+            atsScore: matchResult.score,
+            keywordsMatched: matchResult.matchingKeywords,
+            missingKeywords: matchResult.missingKeywords,
             updatedBullets: [
                 'Optimized system architecture increasing performance by 40%',
                 'Led a team of 5 engineers to deliver microservices on time'
