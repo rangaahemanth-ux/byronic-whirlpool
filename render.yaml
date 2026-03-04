@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: ai-job-search-api
+    env: docker
+    dockerfilePath: ./apps/api/Dockerfile
+    envVars:
+      - key: PORT
+        value: 5000
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ai-job-search-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+
+databases:
+  - name: ai-job-search-db
+    databaseName: aijobsearch
+    user: aiuser
+    plan: free
